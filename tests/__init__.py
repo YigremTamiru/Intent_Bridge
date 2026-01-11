@@ -1,0 +1,3 @@
+"""
+Intent Bridge Tests
+"""
