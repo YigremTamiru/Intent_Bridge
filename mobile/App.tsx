@@ -6,6 +6,7 @@
  */
 
 import React, { useEffect } from 'react';
+import { View, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -17,15 +18,22 @@ import { SessionScreen } from './src/screens/SessionScreen';
 import { GlassboxScreen } from './src/screens/GlassboxScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 
+// Components
+import { FloatingGlassbox } from './src/components/FloatingGlassbox';
+
 // Services
 import { useWebSocket } from './src/hooks/useWebSocket';
 import { useStore } from './src/services/store';
+
+// Theme
+import { colors } from './src/theme';
 
 const Stack = createNativeStackNavigator();
 
 export default function App() {
   const { connect, isConnected } = useWebSocket();
   const setConnected = useStore(state => state.setConnected);
+  const sessionId = useStore(state => state.sessionId);
 
   useEffect(() => {
     connect();
@@ -37,45 +45,58 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <NavigationContainer>
-        <Stack.Navigator
-          initialRouteName="Home"
-          screenOptions={{
-            headerStyle: {
-              backgroundColor: '#1a1a2e',
-            },
-            headerTintColor: '#fff',
-            headerTitleStyle: {
-              fontWeight: 'bold',
-            },
-            contentStyle: {
-              backgroundColor: '#16213e',
-            },
-          }}
-        >
-          <Stack.Screen
-            name="Home"
-            component={HomeScreen}
-            options={{ title: 'Intent Bridge' }}
-          />
-          <Stack.Screen
-            name="Session"
-            component={SessionScreen}
-            options={{ title: 'Co-Evolution Session' }}
-          />
-          <Stack.Screen
-            name="Glassbox"
-            component={GlassboxScreen}
-            options={{ title: 'Glassbox View' }}
-          />
-          <Stack.Screen
-            name="Settings"
-            component={SettingsScreen}
-            options={{ title: 'Settings' }}
-          />
-        </Stack.Navigator>
-      </NavigationContainer>
-      <StatusBar style="light" />
+      <View style={styles.container}>
+        <NavigationContainer>
+          <Stack.Navigator
+            initialRouteName="Home"
+            screenOptions={{
+              headerStyle: {
+                backgroundColor: colors.backgroundLight,
+              },
+              headerTintColor: colors.textPrimary,
+              headerTitleStyle: {
+                fontWeight: 'bold',
+              },
+              contentStyle: {
+                backgroundColor: colors.background,
+              },
+            }}
+          >
+            <Stack.Screen
+              name="Home"
+              component={HomeScreen}
+              options={{ title: 'Intent Bridge' }}
+            />
+            <Stack.Screen
+              name="Session"
+              component={SessionScreen}
+              options={{ title: 'Co-Evolution Session' }}
+            />
+            <Stack.Screen
+              name="Glassbox"
+              component={GlassboxScreen}
+              options={{ title: 'Glassbox View' }}
+            />
+            <Stack.Screen
+              name="Settings"
+              component={SettingsScreen}
+              options={{ title: 'Settings' }}
+            />
+          </Stack.Navigator>
+        </NavigationContainer>
+
+        {/* Floating Glassbox - Always visible when session active */}
+        {sessionId && <FloatingGlassbox />}
+
+        <StatusBar style="light" />
+      </View>
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+});

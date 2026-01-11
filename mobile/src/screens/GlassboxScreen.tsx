@@ -5,15 +5,20 @@
  * Agents thinking, deciding, communicating - all visible.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
-  FlatList,
+  TouchableOpacity,
 } from 'react-native';
 import { useStore } from '../services/store';
+import { AlignmentRing, AlignmentTrend } from '../components/AlignmentRing';
+import { AgentAvatar, AgentRow } from '../components/AgentAvatar';
+import { IntentGraph, IntentGraphMini } from '../components/IntentGraph';
+import { colors, spacing, radius, agentTypes, agentStates } from '../theme';
+import { haptics } from '../services/haptics';
 
 // Agent Card Component
 function AgentCard({ agent }: { agent: any }) {
@@ -114,6 +119,7 @@ function EventItem({ event }: { event: any }) {
 export function GlassboxScreen() {
   const glassbox = useStore((state) => state.glassbox);
   const connected = useStore((state) => state.connected);
+  const [selectedTab, setSelectedTab] = useState<'agents' | 'graph' | 'events'>('agents');
 
   if (!glassbox) {
     return (
@@ -123,70 +129,129 @@ export function GlassboxScreen() {
     );
   }
 
+  // Convert backend agents to format for polished components
+  const mappedAgents = glassbox.agents.map((agent) => ({
+    id: agent.id,
+    name: agent.name,
+    type: (agent.type?.toLowerCase() as keyof typeof agentTypes) || 'clarifier',
+    state: (agent.status?.label?.toLowerCase() as keyof typeof agentStates) || 'idle',
+    thought: agent.thought_bubble?.visible ? agent.thought_bubble.text : undefined,
+    decision: agent.decision_display?.visible ? agent.decision_display.text : undefined,
+    confidence: agent.decision_display?.confidence,
+  }));
+
+  // Convert intents to graph nodes (placeholder - would come from backend)
+  const graphNodes = glassbox.intents?.map((intent) => ({
+    id: intent.id,
+    content: intent.content,
+    type: 'goal' as const,
+    uncertainty: { human: 0.1, machine: 0.2 },
+    source: intent.source_badge?.is_human ? 'human' as const : 'machine' as const,
+  })) || [];
+
+  const handleTabChange = (tab: 'agents' | 'graph' | 'events') => {
+    haptics.selection();
+    setSelectedTab(tab);
+  };
+
   return (
     <View style={styles.container}>
-      {/* Header Bar */}
+      {/* Header with Alignment Ring */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Text style={styles.headerTitle}>{glassbox.header.title}</Text>
           <Text style={styles.headerPhase}>{glassbox.header.phase_label}</Text>
         </View>
-        <View
-          style={[
-            styles.alignmentRing,
-            { borderColor: glassbox.alignment.color },
-          ]}
-        >
-          <Text style={[styles.alignmentValue, { color: glassbox.alignment.color }]}>
-            {glassbox.alignment.percentage}
-          </Text>
+        <View style={styles.headerRight}>
+          <AlignmentRing
+            score={glassbox.alignment.score}
+            size={60}
+            strokeWidth={4}
+            showLabel={false}
+            showPercentage={true}
+          />
+          <AlignmentTrend
+            trend={glassbox.alignment.trend as 'improving' | 'stable' | 'declining'}
+            size={14}
+          />
         </View>
       </View>
 
+      {/* Tab Bar */}
+      <View style={styles.tabBar}>
+        {(['agents', 'graph', 'events'] as const).map((tab) => (
+          <TouchableOpacity
+            key={tab}
+            style={[styles.tab, selectedTab === tab && styles.tabActive]}
+            onPress={() => handleTabChange(tab)}
+          >
+            <Text style={[styles.tabText, selectedTab === tab && styles.tabTextActive]}>
+              {tab.charAt(0).toUpperCase() + tab.slice(1)}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
       <ScrollView style={styles.content}>
-        {/* Agents Grid */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Agents</Text>
-          {glassbox.agents.length > 0 ? (
-            glassbox.agents.map((agent) => (
-              <AgentCard key={agent.id} agent={agent} />
-            ))
-          ) : (
-            <Text style={styles.emptyText}>No active agents</Text>
-          )}
-        </View>
+        {/* Agents Tab */}
+        {selectedTab === 'agents' && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Active Agents</Text>
+            {mappedAgents.length > 0 ? (
+              mappedAgents.map((agent) => (
+                <AgentRow key={agent.id} agent={agent} />
+              ))
+            ) : (
+              <Text style={styles.emptyText}>No active agents</Text>
+            )}
 
-        {/* Overall Alignment */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Alignment Status</Text>
-          <View style={styles.alignmentDisplay}>
-            <View style={styles.alignmentCircle}>
-              <Text style={[styles.alignmentBig, { color: glassbox.alignment.color }]}>
-                {glassbox.alignment.percentage}
-              </Text>
-              <Text style={styles.alignmentTrend}>
-                {glassbox.alignment.trend === 'improving'
-                  ? '↑'
-                  : glassbox.alignment.trend === 'declining'
-                  ? '↓'
-                  : '→'}
-              </Text>
+            {/* Alignment Status */}
+            <View style={styles.alignmentSection}>
+              <Text style={styles.sectionTitle}>Alignment Status</Text>
+              <View style={styles.alignmentDisplay}>
+                <AlignmentRing
+                  score={glassbox.alignment.score}
+                  size={120}
+                  strokeWidth={8}
+                  showLabel={true}
+                  showPercentage={true}
+                />
+              </View>
             </View>
-            <Text style={styles.alignmentLabelBig}>{glassbox.alignment.label}</Text>
           </View>
-        </View>
+        )}
 
-        {/* Event Feed */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Event Feed</Text>
-          {glassbox.events.length > 0 ? (
-            glassbox.events.slice(0, 20).map((event) => (
-              <EventItem key={event.id} event={event} />
-            ))
-          ) : (
-            <Text style={styles.emptyText}>No events yet</Text>
-          )}
-        </View>
+        {/* Graph Tab */}
+        {selectedTab === 'graph' && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Intent Graph</Text>
+            <IntentGraph
+              nodes={graphNodes}
+              edges={[]}
+            />
+            <View style={styles.graphMiniContainer}>
+              <IntentGraphMini
+                nodeCount={graphNodes.length}
+                edgeCount={0}
+                alignmentScore={glassbox.alignment.score}
+              />
+            </View>
+          </View>
+        )}
+
+        {/* Events Tab */}
+        {selectedTab === 'events' && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Event Feed</Text>
+            {glassbox.events.length > 0 ? (
+              glassbox.events.slice(0, 20).map((event) => (
+                <EventItem key={event.id} event={event} />
+              ))
+            ) : (
+              <Text style={styles.emptyText}>No events yet</Text>
+            )}
+          </View>
+        )}
       </ScrollView>
 
       {/* Connection Status Footer */}
@@ -194,7 +259,7 @@ export function GlassboxScreen() {
         <View
           style={[
             styles.connectionDot,
-            { backgroundColor: connected ? '#27ae60' : '#e74c3c' },
+            { backgroundColor: connected ? colors.success : colors.error },
           ]}
         />
         <Text style={styles.footerText}>
@@ -208,7 +273,7 @@ export function GlassboxScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#16213e',
+    backgroundColor: colors.background,
   },
   centered: {
     flex: 1,
@@ -219,72 +284,101 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 16,
-    backgroundColor: '#1a1a2e',
+    padding: spacing.md,
+    backgroundColor: colors.backgroundCard,
     borderBottomWidth: 1,
-    borderBottomColor: '#2a2a4e',
+    borderBottomColor: colors.border,
   },
   headerLeft: {},
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#fff',
+    color: colors.textPrimary,
   },
   headerPhase: {
     fontSize: 14,
-    color: '#888',
+    color: colors.textSecondary,
     marginTop: 4,
   },
-  alignmentRing: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    borderWidth: 3,
-    justifyContent: 'center',
+  tabBar: {
+    flexDirection: 'row',
+    backgroundColor: colors.backgroundCard,
+    paddingHorizontal: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  tab: {
+    flex: 1,
+    paddingVertical: spacing.md,
     alignItems: 'center',
   },
-  alignmentValue: {
-    fontSize: 16,
-    fontWeight: 'bold',
+  tabActive: {
+    borderBottomWidth: 2,
+    borderBottomColor: colors.primary,
+  },
+  tabText: {
+    color: colors.textMuted,
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  tabTextActive: {
+    color: colors.primary,
   },
   content: {
     flex: 1,
   },
   section: {
-    padding: 16,
+    padding: spacing.md,
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#fff',
-    marginBottom: 12,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
   },
   emptyText: {
-    color: '#666',
+    color: colors.textMuted,
     textAlign: 'center',
-    padding: 20,
+    padding: spacing.lg,
+  },
+  alignmentSection: {
+    marginTop: spacing.xl,
+  },
+  alignmentDisplay: {
+    alignItems: 'center',
+    padding: spacing.lg,
+    backgroundColor: colors.backgroundCard,
+    borderRadius: radius.lg,
+  },
+  graphMiniContainer: {
+    marginTop: spacing.md,
   },
   agentCard: {
-    backgroundColor: '#1a1a2e',
-    borderRadius: 8,
-    padding: 16,
-    marginBottom: 12,
+    backgroundColor: colors.backgroundCard,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
   },
   agentHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
   agentIdentity: {},
   agentName: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#fff',
+    color: colors.textPrimary,
   },
   agentType: {
     fontSize: 12,
-    color: '#888',
+    color: colors.textSecondary,
     marginTop: 2,
   },
   statusBadge: {
@@ -305,44 +399,44 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   thoughtBubble: {
-    backgroundColor: '#2a2a4e',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 12,
+    backgroundColor: colors.backgroundLight,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
     borderLeftWidth: 3,
-    borderLeftColor: '#3498db',
+    borderLeftColor: colors.info,
   },
   thoughtLabel: {
     fontSize: 10,
-    color: '#888',
+    color: colors.textSecondary,
     marginBottom: 4,
   },
   thoughtText: {
-    color: '#fff',
+    color: colors.textPrimary,
     fontSize: 14,
     lineHeight: 20,
   },
   decisionBox: {
-    backgroundColor: '#2a2a4e',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 12,
+    backgroundColor: colors.backgroundLight,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
     borderLeftWidth: 3,
-    borderLeftColor: '#f39c12',
+    borderLeftColor: colors.warning,
   },
   decisionLabel: {
     fontSize: 10,
-    color: '#888',
+    color: colors.textSecondary,
     marginBottom: 4,
   },
   decisionText: {
-    color: '#fff',
+    color: colors.textPrimary,
     fontSize: 14,
-    marginBottom: 8,
+    marginBottom: spacing.sm,
   },
   confidenceBar: {
     height: 4,
-    backgroundColor: '#1a1a2e',
+    backgroundColor: colors.backgroundCard,
     borderRadius: 2,
     marginBottom: 4,
   },
@@ -352,7 +446,7 @@ const styles = StyleSheet.create({
   },
   confidenceLabel: {
     fontSize: 10,
-    color: '#888',
+    color: colors.textSecondary,
   },
   alignmentRow: {
     flexDirection: 'row',
@@ -360,89 +454,65 @@ const styles = StyleSheet.create({
   },
   alignmentLabel: {
     fontSize: 12,
-    color: '#888',
-    marginRight: 8,
+    color: colors.textSecondary,
+    marginRight: spacing.sm,
   },
   alignmentBadge: {
-    paddingHorizontal: 8,
+    paddingHorizontal: spacing.sm,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: radius.sm,
   },
   alignmentText: {
     fontSize: 12,
     fontWeight: '600',
   },
-  alignmentDisplay: {
-    alignItems: 'center',
-    padding: 20,
-    backgroundColor: '#1a1a2e',
-    borderRadius: 8,
-  },
-  alignmentCircle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  alignmentBig: {
-    fontSize: 48,
-    fontWeight: 'bold',
-  },
-  alignmentTrend: {
-    fontSize: 24,
-    color: '#888',
-    marginLeft: 8,
-  },
-  alignmentLabelBig: {
-    fontSize: 16,
-    color: '#888',
-    marginTop: 8,
-  },
   eventItem: {
     flexDirection: 'row',
-    paddingVertical: 8,
+    paddingVertical: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: '#2a2a4e',
+    borderBottomColor: colors.border,
   },
   eventDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
     marginTop: 6,
-    marginRight: 12,
+    marginRight: spacing.md,
   },
   eventContent: {
     flex: 1,
   },
   eventSource: {
     fontSize: 12,
-    color: '#3498db',
+    color: colors.primary,
     fontWeight: '500',
   },
   eventMessage: {
     fontSize: 14,
-    color: '#fff',
+    color: colors.textPrimary,
     marginVertical: 2,
   },
   eventTime: {
     fontSize: 10,
-    color: '#666',
+    color: colors.textMuted,
   },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 12,
-    backgroundColor: '#1a1a2e',
+    padding: spacing.md,
+    backgroundColor: colors.backgroundCard,
     borderTopWidth: 1,
-    borderTopColor: '#2a2a4e',
+    borderTopColor: colors.border,
   },
   connectionDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    marginRight: 8,
+    marginRight: spacing.sm,
   },
   footerText: {
     fontSize: 12,
-    color: '#888',
+    color: colors.textSecondary,
   },
 });

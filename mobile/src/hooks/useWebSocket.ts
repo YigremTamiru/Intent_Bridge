@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useStore } from '../services/store';
+import { haptics, handleAlignmentChange } from '../services/haptics';
 
 const RECONNECT_DELAY = 3000;
 const PING_INTERVAL = 30000;
@@ -16,6 +17,7 @@ export function useWebSocket() {
   const wsRef = useRef<WebSocket | null>(null);
   const pingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const prevAlignmentRef = useRef<number>(1.0);
 
   const serverUrl = useStore((state) => state.serverUrl);
   const setGlassboxState = useStore((state) => state.setGlassboxState);
@@ -37,6 +39,7 @@ export function useWebSocket() {
       ws.onopen = () => {
         console.log('WebSocket connected');
         setIsConnected(true);
+        haptics.connectionChanged();
 
         // Start ping interval
         pingIntervalRef.current = setInterval(() => {
@@ -62,6 +65,7 @@ export function useWebSocket() {
       ws.onclose = () => {
         console.log('WebSocket disconnected');
         setIsConnected(false);
+        haptics.connectionChanged();
 
         // Clear ping interval
         if (pingIntervalRef.current) {
@@ -111,6 +115,7 @@ export function useWebSocket() {
 
   const sendHumanInput = useCallback(
     (input: string, inputType: string = 'text') => {
+      haptics.intentCaptured();
       send({
         type: 'human_input',
         input,
@@ -129,9 +134,22 @@ export function useWebSocket() {
 
         case 'update':
           if (data.state) {
+            // Check for alignment changes and trigger haptics
+            const currentAlignment = data.state.alignment?.score ?? 1.0;
+            handleAlignmentChange(prevAlignmentRef.current, currentAlignment);
+            prevAlignmentRef.current = currentAlignment;
+
             setGlassboxState(data.state);
           }
           if (data.event) {
+            // Trigger haptic for significant events
+            if (data.event.type === 'agent_activated') {
+              haptics.agentActivated();
+            } else if (data.event.type === 'agent_completed') {
+              haptics.agentCompleted();
+            } else if (data.event.type === 'intent_captured') {
+              haptics.intentCaptured();
+            }
             addEvent({
               id: data.event.id,
               type: data.event.type,

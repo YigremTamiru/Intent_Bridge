@@ -15,3 +15,6 @@ export { AlignmentRing, AlignmentBadge, AlignmentTrend } from './AlignmentRing';
 
 // Overlay Components
 export { FloatingGlassbox } from './FloatingGlassbox';
+
+// Visualization Components
+export { IntentGraph, IntentGraphMini } from './IntentGraph';

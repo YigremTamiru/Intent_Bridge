@@ -21,6 +21,7 @@ import { Icon, LogoIcon, EyeIcon } from './Icons';
 import { AgentAvatar } from './AgentAvatar';
 import { colors, shadows, spacing, radius } from '../theme';
 import { useStore } from '../services/store';
+import { haptics } from '../services/haptics';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const MINIMIZED_SIZE = 56;
@@ -62,6 +63,7 @@ export const FloatingGlassbox: React.FC<FloatingGlassboxProps> = ({ onExpand }) 
   ).current;
 
   const toggleExpand = () => {
+    haptics.toggle();
     if (!isExpanded) {
       // Expand to center
       Animated.parallel([
