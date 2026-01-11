@@ -1,0 +1,37 @@
+<svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#6366F1;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#8B5CF6;stop-opacity:1" />
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="48" height="48" fill="#16213E"/>
+
+  <!-- Outer alignment ring -->
+  <circle cx="24" cy="24" r="18.240000000000002"
+          fill="none" stroke="#22D3EE" stroke-width="0.96"
+          opacity="0.6" filter="url(#glow)"/>
+
+  <!-- Inner circle with gradient -->
+  <circle cx="24" cy="24" r="13.440000000000001" fill="url(#grad)"/>
+
+  <!-- Bridge symbol - two arcs meeting -->
+  <path d="M 14.399999999999999 24
+           Q 24 16.799999999999997 33.599999999999994 24"
+        fill="none" stroke="white" stroke-width="1.44" stroke-linecap="round"/>
+  <path d="M 14.399999999999999 24
+           Q 24 31.200000000000003 33.599999999999994 24"
+        fill="none" stroke="#EC4899" stroke-width="1.44" stroke-linecap="round"/>
+
+  <!-- Center connection point -->
+  <circle cx="24" cy="24" r="1.92" fill="white"/>
+</svg>
