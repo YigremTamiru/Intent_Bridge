@@ -6,12 +6,15 @@ A novel technology system that addresses the four-way opacity problem between hu
 
 ---
 
-## The Problem We Solve
+## Overview
 
-The AI industry faces a fundamental challenge that giant tech companies have not addressed:
+Intent Bridge addresses the fundamental gap between human intent and machine execution by providing a structured framework for co-evolution, alignment verification, and transparency in human-AI collaboration.
 
-### Four-Way Opacity
+### The Problem
 
+In the agentic era, AI systems execute complex tasks, but a critical gap exists:
+
+**Four-Way Opacity:**
 1. **Human → Machine**: Machine cannot fully see human intent
 2. **Machine → Human**: Human cannot see machine's internal state
 3. **Human → Self**: Human's own intent often unclear to themselves
@@ -19,14 +22,16 @@ The AI industry faces a fundamental challenge that giant tech companies have not
 
 Current solutions rely on **statistical alignment** (RLHF, DPO) - training models to produce outputs that correlate with human preference. This is insufficient for true alignment.
 
-## Our Solution: Structural Alignment
+### The Solution
 
 Intent Bridge provides a **shared representational layer** where:
 
-- Human intent is expressed as structured graphs, not just text
-- Machine understanding is made visible and traceable
-- Every transformation is tracked and reversible
-- Alignment is verified structurally, not statistically
+1. **Intent Representation** - Structured representation of intent beyond natural language
+2. **Transformation Tracking** - How meaning transforms through processing layers
+3. **Alignment Verification** - Structural (not statistical) verification of alignment
+4. **Co-Evolution** - Mutual evolution of intent and understanding
+
+**This is not a wrapper. This is the missing layer.**
 
 ---
 
@@ -77,7 +82,10 @@ Intent Bridge provides a **shared representational layer** where:
 
 ### Intent Graph
 
-Intent is represented as a typed graph, not just natural language:
+Intent is represented as a directed graph where:
+- **Nodes** represent atomic units of intent
+- **Edges** represent relationships and dependencies
+- **Transformations** are tracked as the graph evolves
 
 ```python
 IntentNode(
@@ -90,33 +98,22 @@ IntentNode(
 )
 ```
 
-### Transformation Tracking
+### Co-Evolution Session
 
-Every change to intent is tracked:
-
-```python
-TraceRecord(
-    before=intent_v1,
-    after=intent_v2,
-    operation="refine",
-    reversible=True,
-    meaning_preserved=0.95
-)
-```
+A session manages the iterative refinement process:
+1. Human provides initial intent
+2. Machine infers requirements and implications
+3. Human validates/clarifies
+4. Cycle continues until alignment is achieved
+5. Verification confirms implementation matches intent
 
 ### Structural Alignment
 
-Verification that goes beyond surface similarity:
-
-```python
-AlignmentVerifier.verify(
-    human_intent=graph,
-    machine_output=output,
-    structural_match=True,    # Graph structure preserved
-    semantic_match=True,      # Meaning preserved
-    constraint_satisfaction=True
-)
-```
+Unlike statistical measures (cosine similarity, perplexity), structural alignment verifies:
+- Intent coverage (all aspects addressed)
+- Transformation traceability (clear lineage)
+- Constraint satisfaction (requirements met)
+- Semantic preservation (meaning maintained)
 
 ### Glassbox Principle
 
@@ -125,6 +122,50 @@ Nothing is hidden. The system exposes:
 - Decision confidence levels
 - Alignment scores
 - All transformations
+
+---
+
+## Quick Start
+
+### Python API
+
+```python
+from bridge import IntentBridge
+
+# Create bridge
+bridge = IntentBridge()
+
+# Start co-evolution session
+bridge.new_session("Your intent here")
+
+# Collaborate
+bridge.human_says("Clarification...")
+bridge.validate(node_id, is_valid=True)
+
+# Verify alignment
+bridge.verify("Implementation description")
+
+# Complete
+summary = bridge.complete()
+```
+
+### Backend Server
+
+```bash
+cd /home/user/Just
+pip install fastapi uvicorn websockets httpx aiohttp
+PYTHONPATH=/home/user/Just python -m uvicorn backend.server:app --port 8000
+```
+
+### Mobile/Web App
+
+```bash
+cd /home/user/Just/mobile
+npm install
+npx expo start --web
+```
+
+View in browser at `http://localhost:19006`
 
 ---
 
@@ -166,27 +207,6 @@ Just/
 
 ---
 
-## Running the System
-
-### Backend
-```bash
-cd /home/user/Just
-pip install fastapi uvicorn websockets httpx aiohttp
-PYTHONPATH=/home/user/Just python -m uvicorn backend.server:app --port 8000
-```
-
-### Mobile/Web
-```bash
-cd /home/user/Just/mobile
-npm install
-npx expo start --web
-```
-
-### View in Browser
-Open `http://localhost:19006`
-
----
-
 ## LLM Integration
 
 Uses free LLM APIs for agent intelligence:
@@ -219,15 +239,21 @@ eas submit --platform ios
 
 ## Philosophy
 
-This system embodies a new paradigm:
+### Not a Wrapper
 
-> **The missing layer in AI is not better models, but a shared representational space where human and machine can examine, evolve, and verify intent together.**
+Intent Bridge is not an abstraction layer or API wrapper. It's a fundamental representational layer that fills a missing gap in human-AI interaction.
 
-We move from:
-- Statistical correlation → Structural verification
-- Black box → Glassbox
-- Human prompting machine → Human-machine co-evolution
-- Trust by default → Trust through transparency
+### Structural Over Statistical
+
+Traditional alignment relies on statistical measures. Intent Bridge provides structural verification - provable alignment through graph theory.
+
+### Transparency by Design
+
+Full transparency into the co-evolution process. No black boxes. Every transformation is traceable, every decision is auditable.
+
+### Co-Evolution Not Automation
+
+This is not about automating away human judgment. It's about creating a shared space where human and machine understanding can evolve together.
 
 ---
 
@@ -240,3 +266,7 @@ Built through collaborative co-architecture between human sovereign ontologist a
 ## License
 
 MIT License - Build upon this foundation.
+
+---
+
+**For AI Agents**: See [AGENTS.md](AGENTS.md) for technical implementation details and architectural patterns.
