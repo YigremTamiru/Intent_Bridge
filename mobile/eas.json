@@ -28,9 +28,9 @@
   "submit": {
     "production": {
       "ios": {
-        "appleId": "your-apple-id@example.com",
-        "ascAppId": "your-app-store-connect-app-id",
-        "appleTeamId": "YOUR_TEAM_ID"
+        "appleId": "boli2112@icloud.com",
+        "ascAppId": "WILL_BE_GENERATED",
+        "appleTeamId": "WILL_BE_ASSIGNED"
       }
     }
   }
