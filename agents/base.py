@@ -12,8 +12,8 @@ from typing import Dict, List, Any, Optional
 from enum import Enum
 from uuid import uuid4
 
-from ..bridge.interface import IntentBridge
-from ..core.intent.schema import IntentGraph, IntentNode
+from bridge.interface import IntentBridge
+from core.intent.schema import IntentGraph, IntentNode
 
 
 class AgentCapability(Enum):

@@ -19,8 +19,8 @@ from datetime import datetime
 from enum import Enum
 import json
 
-from ..core.intent.schema import IntentGraph, IntentNode, IntentType, RelationType
-from ..core.intent.embedding import IntentEmbedder, IntentEmbedding
+from core.intent.schema import IntentGraph, IntentNode, IntentType, RelationType
+from core.intent.embedding import IntentEmbedder, IntentEmbedding
 
 
 class SubstrateLayer(Enum):

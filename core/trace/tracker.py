@@ -13,8 +13,8 @@ from uuid import uuid4
 from datetime import datetime
 import json
 
-from ..intent.schema import IntentNode, IntentGraph
-from ..intent.embedding import IntentEmbedding, IntentEmbedder, alignment_score
+from core.intent.schema import IntentNode, IntentGraph
+from core.intent.embedding import IntentEmbedding, IntentEmbedder, alignment_score
 
 
 @dataclass

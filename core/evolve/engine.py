@@ -17,11 +17,11 @@ from datetime import datetime
 from enum import Enum
 import json
 
-from ..intent.schema import IntentNode, IntentGraph, IntentType, RelationType
-from ..intent.operators import transform, compose, refine, TransformationRecord
-from ..intent.embedding import IntentEmbedder, IntentEmbedding
-from ..trace.tracker import TransformationTracker, TraceChain
-from ..verify.verifier import AlignmentVerifier, VerificationResult
+from core.intent.schema import IntentNode, IntentGraph, IntentType, RelationType
+from core.intent.operators import transform, compose, refine, TransformationRecord
+from core.intent.embedding import IntentEmbedder, IntentEmbedding
+from core.trace.tracker import TransformationTracker, TraceChain
+from core.verify.verifier import AlignmentVerifier, VerificationResult
 
 
 class EvolutionPhase(Enum):

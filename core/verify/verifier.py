@@ -12,9 +12,9 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Any, Optional, Tuple
 from enum import Enum
 
-from ..intent.schema import IntentNode, IntentGraph, IntentType, RelationType
-from ..intent.embedding import IntentEmbedding, IntentEmbedder, alignment_score
-from ..trace.tracker import TraceChain, TracePoint
+from core.intent.schema import IntentNode, IntentGraph, IntentType, RelationType
+from core.intent.embedding import IntentEmbedding, IntentEmbedder, alignment_score
+from core.trace.tracker import TraceChain, TracePoint
 
 
 class VerificationStatus(Enum):
@@ -369,7 +369,7 @@ def quick_verify(
     Quick verification between two descriptions.
     Returns status and confidence.
     """
-    from ..intent.schema import Intent, IntentGraph
+    from core.intent.schema import Intent, IntentGraph
 
     # Create simple graphs
     intent_graph = IntentGraph("quick_intent")

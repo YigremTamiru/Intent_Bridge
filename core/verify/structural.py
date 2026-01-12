@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Any, Optional, Set, Tuple
 from enum import Enum
 
-from ..intent.schema import IntentNode, IntentGraph, IntentType, RelationType
+from core.intent.schema import IntentNode, IntentGraph, IntentType, RelationType
 
 
 class MatchType(Enum):

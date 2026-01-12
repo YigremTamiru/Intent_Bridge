@@ -24,13 +24,13 @@ from uuid import uuid4
 from datetime import datetime
 import json
 
-from ..core.intent.schema import IntentGraph, IntentNode, IntentType, RelationType
-from ..core.intent.embedding import IntentEmbedder, IntentEmbedding
-from ..core.trace.tracker import TransformationTracker
-from ..core.trace.analyzer import TraceAnalyzer, MeaningDrift
-from ..core.verify.verifier import AlignmentVerifier, VerificationResult
-from ..core.evolve.session import CoEvolutionSession
-from ..core.evolve.engine import EvolutionPhase
+from core.intent.schema import IntentGraph, IntentNode, IntentType, RelationType
+from core.intent.embedding import IntentEmbedder, IntentEmbedding
+from core.trace.tracker import TransformationTracker
+from core.trace.analyzer import TraceAnalyzer, MeaningDrift
+from core.verify.verifier import AlignmentVerifier, VerificationResult
+from core.evolve.session import CoEvolutionSession
+from core.evolve.engine import EvolutionPhase
 
 
 @dataclass

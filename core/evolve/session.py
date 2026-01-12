@@ -13,7 +13,7 @@ from enum import Enum
 import json
 
 from .engine import CoEvolutionEngine, EvolutionState, EvolutionPhase
-from ..intent.schema import IntentNode, IntentGraph
+from core.intent.schema import IntentNode, IntentGraph
 
 
 class SessionEventType(Enum):
@@ -221,7 +221,7 @@ class CoEvolutionSession:
             raise ValueError("Session is not active")
 
         # Create output graph from description
-        from ..intent.schema import Intent, IntentType
+        from core.intent.schema import Intent, IntentType
         output_graph = IntentGraph("output")
         output_node = Intent(output_description, IntentType.GOAL, source="machine")
         output_graph.add_node(output_node)
@@ -297,7 +297,7 @@ class CoEvolutionSession:
         self.events.append(event)
 
     def _generate_initial_inferences(self, intent: str) -> List[IntentNode]:
-        """Generate initial inferences from intent."""
+        """Generate initial inferences from core.intent."""
         inferences = []
 
         # Infer goal

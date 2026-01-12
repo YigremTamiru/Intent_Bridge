@@ -8,7 +8,7 @@ and structured exploration of the intent space.
 
 from typing import Dict, List, Any, Optional
 from .base import BaseAgent, AgentCapability, AgentAction
-from ..core.intent.schema import IntentNode, IntentType
+from core.intent.schema import IntentNode, IntentType
 
 
 class ClarifierAgent(BaseAgent):

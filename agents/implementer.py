@@ -8,8 +8,8 @@ the implementation process.
 
 from typing import Dict, List, Any, Optional
 from .base import BaseAgent, AgentCapability, AgentAction
-from ..core.intent.schema import IntentGraph, IntentNode, IntentType
-from ..core.verify.verifier import VerificationStatus
+from core.intent.schema import IntentGraph, IntentNode, IntentType
+from core.verify.verifier import VerificationStatus
 
 
 class ImplementerAgent(BaseAgent):
