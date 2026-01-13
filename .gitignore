@@ -1,20 +1,40 @@
-# Intent Bridge - Open Source Project
-# ===================================
+# =============================================================================
+# Intent Bridge - Comprehensive .gitignore
+# Protecting sensitive files for open source release
+# =============================================================================
 
-# Environment and Secrets
+# =============================================================================
+# ENVIRONMENT & SECRETS (CRITICAL)
+# =============================================================================
 .env
+.env.*
 .env.local
-.env.*.local
-*.pem
-*.key
-secrets.json
-credentials.json
+.env.development
+.env.test
+.env.production
+.env.staging
+*.env
 
-# Python
+# API Keys and Secrets
+secrets/
+.secrets
+*.secret
+*-secret.*
+credentials.json
+service-account*.json
+
+# =============================================================================
+# PYTHON
+# =============================================================================
+# Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
 *$py.class
+
+# C extensions
 *.so
+
+# Distribution / packaging
 .Python
 build/
 develop-eggs/
@@ -28,78 +48,279 @@ parts/
 sdist/
 var/
 wheels/
+share/python-wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+cover/
+
+# Virtual environments
 venv/
 ENV/
+env/
 .venv/
+.ENV/
+env.bak/
+venv.bak/
+pythonenv*/
 
-# Node/React Native
+# Spyder project settings
+.spyderproject
+.spyproject
+
+# Rope project settings
+.ropeproject
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre type checker
+.pyre/
+
+# pytype static type analyzer
+.pytype/
+
+# =============================================================================
+# NODE.JS / REACT NATIVE / EXPO
+# =============================================================================
+# Dependencies
 node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.npm
-.yarn-integrity
+.pnp
+.pnp.js
 
-# Expo
+# Build outputs
 .expo/
 dist/
 web-build/
-*.jks
-*.p8
-*.p12
-*.mobileprovision
+*.bundle
+*.jsbundle
 
+# Testing
+coverage/
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Package manager lockfiles (optional - keep for reproducible builds)
+# package-lock.json
+# yarn.lock
+
+# =============================================================================
+# MOBILE / iOS / ANDROID
+# =============================================================================
 # iOS
-*.xcworkspace
-*.xcodeproj
-Pods/
-ios/build/
 ios/Pods/
+ios/*.xcworkspace
+ios/build/
+*.ipa
+*.dSYM.zip
+*.dSYM
+DerivedData/
+*.hmap
+*.xccheckout
+*.moved-aside
+*.xcuserstate
+*.xcscmblueprint
 
 # Android
+android/app/build/
 android/build/
 android/.gradle/
-android/app/build/
 *.apk
 *.aab
+*.keystore
+!debug.keystore
+*.jks
+local.properties
 
-# IDE
-.idea/
+# Expo
+.expo-shared/
+
+# EAS Build (contains personal Apple credentials)
+# NOTE: Use eas.json.example as template instead
+# eas.json  # Uncomment if you have personal credentials
+
+# Google Services (Firebase)
+google-services.json
+GoogleService-Info.plist
+
+# =============================================================================
+# CERTIFICATES & KEYS
+# =============================================================================
+*.pem
+*.p12
+*.key
+*.crt
+*.cer
+*.der
+*.pfx
+
+# SSH keys (just in case)
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+*.pub
+
+# =============================================================================
+# DATABASES
+# =============================================================================
+*.db
+*.sqlite
+*.sqlite3
+*.sql
+*.mdb
+
+# =============================================================================
+# IDE & EDITORS
+# =============================================================================
+# VS Code
 .vscode/
+*.code-workspace
+
+# IntelliJ / PyCharm / WebStorm
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Vim
 *.swp
 *.swo
 *~
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+.\#*
+
+# Sublime Text
+*.sublime-workspace
+*.sublime-project
+
+# =============================================================================
+# OPERATING SYSTEM
+# =============================================================================
+# macOS
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
 
-# Testing
-.coverage
-htmlcov/
-.pytest_cache/
-.tox/
-coverage.xml
-*.cover
-
-# Logs
-*.log
-logs/
-
-# Local development
-local_settings.py
-db.sqlite3
-*.db
-
-# OS
-.DS_Store
+# Windows
 Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
 
-# Build artifacts
-*.tar.gz
-*.zip
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
 
-# Temporary files
+# =============================================================================
+# LOGS & TEMPORARY FILES
+# =============================================================================
+*.log
+*.tmp
+*.temp
+*.bak
+*.backup
+*.cache
+.cache/
 tmp/
 temp/
-*.tmp
+
+# =============================================================================
+# MISC
+# =============================================================================
+# Local configuration overrides
+*.local
+*.local.*
+
+# Documentation build
+docs/_build/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Docker
+.docker/
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# AWS
+.aws/
+
+# =============================================================================
+# PROJECT SPECIFIC
+# =============================================================================
+# Local server config overrides
+backend/config.local.py
+backend/settings.local.py
+
+# Mobile app local overrides
+mobile/app.local.json
+mobile/eas.local.json
+
+# Test artifacts
+test-results/
+playwright-report/
+
+# Session data
+sessions/
+*.session
+
+# User data
+userdata/
+user_data/
