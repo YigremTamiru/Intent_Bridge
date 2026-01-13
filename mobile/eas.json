@@ -28,7 +28,7 @@
   "submit": {
     "production": {
       "ios": {
-        "appleId": "boli2112@icloud.com",
+        "appleId": "YOUR_APPLE_ID@example.com",
         "ascAppId": "WILL_BE_GENERATED",
         "appleTeamId": "WILL_BE_ASSIGNED"
       }
