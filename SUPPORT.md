@@ -175,7 +175,7 @@ PYTHONPATH=. python -m uvicorn backend.server:app --log-level debug
 npx expo start --clear
 
 # Test API directly
-curl http://localhost:8000/health
+curl http://localhost:8090/health
 ```
 
 ### Common Fixes

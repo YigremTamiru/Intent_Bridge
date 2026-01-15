@@ -440,7 +440,7 @@ const useWebSocket = () => {
   const [socket, setSocket] = useState<Socket | null>(null);
 
   useEffect(() => {
-    const socket = io('ws://localhost:8000');
+    const socket = io('ws://localhost:8090');
 
     socket.on('evolution.update', (data) => {
       store.updateSession(data);

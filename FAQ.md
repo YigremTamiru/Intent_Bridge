@@ -103,7 +103,7 @@ This is deterministic, not probabilistic.
 # Backend
 cd intent-bridge
 pip install fastapi uvicorn websockets httpx aiohttp
-PYTHONPATH=. python -m uvicorn backend.server:app --port 8000
+PYTHONPATH=. python -m uvicorn backend.server:app --port 8090
 
 # Mobile/Web
 cd mobile

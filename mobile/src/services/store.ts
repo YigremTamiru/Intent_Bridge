@@ -179,7 +179,7 @@ const initialGlassbox: GlassboxState = {
 export const useStore = create<StoreState>((set, get) => ({
   // Initial state
   connected: false,
-  serverUrl: 'http://localhost:8000',
+  serverUrl: 'http://localhost:8090',
   sessionId: null,
   sessionPhase: 'idle',
   glassbox: initialGlassbox,

@@ -15,106 +15,15 @@ import {
 } from 'react-native';
 import { useStore } from '../services/store';
 import { AlignmentRing, AlignmentTrend } from '../components/AlignmentRing';
-import { AgentAvatar, AgentRow } from '../components/AgentAvatar';
+import { AgentCard, AgentRow } from '../components/AgentCard';
 import { IntentGraph, IntentGraphMini } from '../components/IntentGraph';
+import { EventStream } from '../components/EventStream';
 import { colors, spacing, radius, agentTypes, agentStates } from '../theme';
 import { haptics } from '../services/haptics';
 
-// Agent Card Component
-function AgentCard({ agent }: { agent: any }) {
-  return (
-    <View style={styles.agentCard}>
-      {/* Header */}
-      <View style={styles.agentHeader}>
-        <View style={styles.agentIdentity}>
-          <Text style={styles.agentName}>{agent.name}</Text>
-          <Text style={styles.agentType}>{agent.type_label}</Text>
-        </View>
-        <View
-          style={[
-            styles.statusBadge,
-            { backgroundColor: agent.status.color + '30' },
-          ]}
-        >
-          {agent.status.is_active && (
-            <View style={[styles.pulsingDot, { backgroundColor: agent.status.color }]} />
-          )}
-          <Text style={[styles.statusText, { color: agent.status.color }]}>
-            {agent.status.label}
-          </Text>
-        </View>
-      </View>
+// Legacy Agent Card Component (now using imported AgentCard from components)
 
-      {/* Thought Bubble */}
-      {agent.thought_bubble.visible && (
-        <View style={styles.thoughtBubble}>
-          <Text style={styles.thoughtLabel}>Thinking:</Text>
-          <Text style={styles.thoughtText}>{agent.thought_bubble.text}</Text>
-        </View>
-      )}
-
-      {/* Decision Display */}
-      {agent.decision_display.visible && (
-        <View style={styles.decisionBox}>
-          <Text style={styles.decisionLabel}>Decision:</Text>
-          <Text style={styles.decisionText}>{agent.decision_display.text}</Text>
-          <View style={styles.confidenceBar}>
-            <View
-              style={[
-                styles.confidenceFill,
-                {
-                  width: agent.decision_display.confidence_bar.width,
-                  backgroundColor: agent.decision_display.confidence_bar.color,
-                },
-              ]}
-            />
-          </View>
-          <Text style={styles.confidenceLabel}>
-            Confidence: {(agent.decision_display.confidence * 100).toFixed(0)}%
-          </Text>
-        </View>
-      )}
-
-      {/* Alignment Indicator */}
-      <View style={styles.alignmentRow}>
-        <Text style={styles.alignmentLabel}>Alignment:</Text>
-        <View
-          style={[
-            styles.alignmentBadge,
-            { backgroundColor: agent.alignment_indicator.color + '30' },
-          ]}
-        >
-          <Text
-            style={[
-              styles.alignmentText,
-              { color: agent.alignment_indicator.color },
-            ]}
-          >
-            {(agent.alignment_indicator.score * 100).toFixed(0)}%
-          </Text>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-// Event Item Component
-function EventItem({ event }: { event: any }) {
-  return (
-    <View style={styles.eventItem}>
-      <View
-        style={[styles.eventDot, { backgroundColor: event.style.color }]}
-      />
-      <View style={styles.eventContent}>
-        <Text style={styles.eventSource}>{event.source}</Text>
-        <Text style={styles.eventMessage} numberOfLines={2}>
-          {event.message}
-        </Text>
-        <Text style={styles.eventTime}>{event.time_ago}</Text>
-      </View>
-    </View>
-  );
-}
+// Event Item Component (now using imported EventStream from components)
 
 export function GlassboxScreen() {
   const glassbox = useStore((state) => state.glassbox);
@@ -129,16 +38,7 @@ export function GlassboxScreen() {
     );
   }
 
-  // Convert backend agents to format for polished components
-  const mappedAgents = glassbox.agents.map((agent) => ({
-    id: agent.id,
-    name: agent.name,
-    type: (agent.type?.toLowerCase() as keyof typeof agentTypes) || 'clarifier',
-    state: (agent.status?.label?.toLowerCase() as keyof typeof agentStates) || 'idle',
-    thought: agent.thought_bubble?.visible ? agent.thought_bubble.text : undefined,
-    decision: agent.decision_display?.visible ? agent.decision_display.text : undefined,
-    confidence: agent.decision_display?.confidence,
-  }));
+  // Use backend agents directly - they already have the right structure for AgentCard
 
   // Convert intents to graph nodes (placeholder - would come from backend)
   const graphNodes = glassbox.intents?.map((intent) => ({
@@ -197,9 +97,18 @@ export function GlassboxScreen() {
         {selectedTab === 'agents' && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Active Agents</Text>
-            {mappedAgents.length > 0 ? (
-              mappedAgents.map((agent) => (
-                <AgentRow key={agent.id} agent={agent} />
+            {glassbox.agents.length > 0 ? (
+              glassbox.agents.map((agent: any) => (
+                <AgentCard
+                  key={agent.id}
+                  id={agent.id}
+                  name={agent.name}
+                  type={agent.type_label || agent.type}
+                  status={agent.status}
+                  thought_bubble={agent.thought_bubble}
+                  decision_display={agent.decision_display}
+                  alignment_indicator={agent.alignment_indicator}
+                />
               ))
             ) : (
               <Text style={styles.emptyText}>No active agents</Text>
@@ -241,15 +150,13 @@ export function GlassboxScreen() {
 
         {/* Events Tab */}
         {selectedTab === 'events' && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Event Feed</Text>
-            {glassbox.events.length > 0 ? (
-              glassbox.events.slice(0, 20).map((event) => (
-                <EventItem key={event.id} event={event} />
-              ))
-            ) : (
-              <Text style={styles.emptyText}>No events yet</Text>
-            )}
+          <View style={styles.eventsSection}>
+            <EventStream
+              events={glassbox.events}
+              maxItems={30}
+              showFilter={true}
+              compact={false}
+            />
           </View>
         )}
       </ScrollView>
@@ -358,144 +265,12 @@ const styles = StyleSheet.create({
   graphMiniContainer: {
     marginTop: spacing.md,
   },
-  agentCard: {
-    backgroundColor: colors.backgroundCard,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  agentHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-  },
-  agentIdentity: {},
-  agentName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  agentType: {
-    fontSize: 12,
-    color: colors.textSecondary,
-    marginTop: 2,
-  },
-  statusBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  pulsingDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: 6,
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  thoughtBubble: {
-    backgroundColor: colors.backgroundLight,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.info,
-  },
-  thoughtLabel: {
-    fontSize: 10,
-    color: colors.textSecondary,
-    marginBottom: 4,
-  },
-  thoughtText: {
-    color: colors.textPrimary,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  decisionBox: {
-    backgroundColor: colors.backgroundLight,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.warning,
-  },
-  decisionLabel: {
-    fontSize: 10,
-    color: colors.textSecondary,
-    marginBottom: 4,
-  },
-  decisionText: {
-    color: colors.textPrimary,
-    fontSize: 14,
-    marginBottom: spacing.sm,
-  },
-  confidenceBar: {
-    height: 4,
-    backgroundColor: colors.backgroundCard,
-    borderRadius: 2,
-    marginBottom: 4,
-  },
-  confidenceFill: {
-    height: '100%',
-    borderRadius: 2,
-  },
-  confidenceLabel: {
-    fontSize: 10,
-    color: colors.textSecondary,
-  },
-  alignmentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  alignmentLabel: {
-    fontSize: 12,
-    color: colors.textSecondary,
-    marginRight: spacing.sm,
-  },
-  alignmentBadge: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.sm,
-  },
-  alignmentText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  eventItem: {
-    flexDirection: 'row',
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  eventDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginTop: 6,
-    marginRight: spacing.md,
-  },
-  eventContent: {
+  eventsSection: {
     flex: 1,
+    minHeight: 400,
+    padding: spacing.sm,
   },
-  eventSource: {
-    fontSize: 12,
-    color: colors.primary,
-    fontWeight: '500',
-  },
-  eventMessage: {
-    fontSize: 14,
-    color: colors.textPrimary,
-    marginVertical: 2,
-  },
-  eventTime: {
-    fontSize: 10,
-    color: colors.textMuted,
-  },
+  // Legacy styles removed - now using imported AgentCard and EventStream components
   footer: {
     flexDirection: 'row',
     alignItems: 'center',

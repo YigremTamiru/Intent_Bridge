@@ -306,9 +306,31 @@ class GlassboxRenderer:
         return colors.get(importance, "#3498db")
 
     def _time_ago(self, timestamp: str) -> str:
-        """Simple time ago string (would use proper datetime in production)."""
-        # Simplified - in production would calculate actual difference
-        return "just now"
+        """Calculate relative time string from timestamp."""
+        from datetime import datetime
+        try:
+            # Parse ISO timestamp
+            event_time = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
+            now = datetime.now(event_time.tzinfo) if event_time.tzinfo else datetime.now()
+
+            diff = now - event_time
+            seconds = diff.total_seconds()
+
+            if seconds < 5:
+                return "just now"
+            elif seconds < 60:
+                return f"{int(seconds)}s ago"
+            elif seconds < 3600:
+                minutes = int(seconds / 60)
+                return f"{minutes}m ago"
+            elif seconds < 86400:
+                hours = int(seconds / 3600)
+                return f"{hours}h ago"
+            else:
+                days = int(seconds / 86400)
+                return f"{days}d ago"
+        except Exception:
+            return "just now"
 
 
 def create_renderer() -> GlassboxRenderer:

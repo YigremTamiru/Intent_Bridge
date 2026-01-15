@@ -304,26 +304,53 @@ Alignment: [████████░░] 82%
 
 ## Agent Observability
 
-All agent activity is observable through:
+All agent activity is observable through world-class UI components:
 
-### 1. Event Feed
-Real-time stream of all events
+### 1. AgentCard Component
+Visual cards showing current state with animations:
+```
+┌─────────────────────────────────────┐
+│  [Avatar]  Clarifier      [THINKING]│
+│            Agent            badge   │
+├─────────────────────────────────────┤
+│  💭 Thinking                        │
+│  "Analyzing intent structure..."    │ ← Typewriter animation
+│  Progress: ████████░░░░ 65%         │
+├─────────────────────────────────────┤
+│  💡 Decision                        │
+│  "User wants REST API"              │
+│  Confidence: ██████████░░ 78%       │ ← Spring physics
+├─────────────────────────────────────┤
+│  Alignment: ████████░░ 82% ↗        │
+└─────────────────────────────────────┘
+```
 
-### 2. Agent Cards
-Visual cards showing current state
+### 2. EventStream Component
+Real-time feed with filtering and importance indicators:
+- Slide-in animations for new events
+- Filter by event type (agent/intent/system)
+- Dot size/color indicates importance
+- Compact and full modes
 
-### 3. Intent Graph
-Nodes colored by processing agent
+### 3. FloatingGlassbox
+Draggable mini-overlay that pulses when agents are active:
+- Activity badge shows active agent count
+- Expands to show full state
+- Spring physics animations
+- Color-coded alignment ring
 
-### 4. Alignment Ring
-Overall system alignment indicator
+### 4. AlignmentRing Component
+Animated SVG circular visualization:
+- Green (>80%) / Amber (50-80%) / Red (<50%)
+- Trend indicator (↗ improving, → stable, ↘ declining)
+- Animated on score changes
 
 ### 5. Haptic Feedback
-Physical feedback on iOS devices:
-- `agent_activated`: Light tap
-- `agent_completed`: Medium tap
-- `agent_error`: Error vibration
-- `alignment_warning`: Double pulse
+Physical feedback on iOS/mobile devices:
+- `haptics.selection()`: Agent state change
+- `haptics.success()`: Task completed
+- `haptics.error()`: Agent error
+- `haptics.toggle()`: Expand/collapse glassbox
 
 ---
 

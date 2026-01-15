@@ -6,7 +6,7 @@
  * Always visible - the window into the nerve system.
  */
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -16,17 +16,62 @@ import {
   PanResponder,
   Dimensions,
   ScrollView,
+  Easing,
 } from 'react-native';
 import { Icon, LogoIcon, EyeIcon } from './Icons';
 import { AgentAvatar } from './AgentAvatar';
+import { AlignmentRing } from './AlignmentRing';
 import { colors, shadows, spacing, radius } from '../theme';
 import { useStore } from '../services/store';
 import { haptics } from '../services/haptics';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-const MINIMIZED_SIZE = 56;
-const EXPANDED_WIDTH = SCREEN_WIDTH * 0.85;
-const EXPANDED_HEIGHT = 320;
+const MINIMIZED_SIZE = 60;
+const EXPANDED_WIDTH = SCREEN_WIDTH * 0.88;
+const EXPANDED_HEIGHT = 360;
+
+// Format event message for display (no raw JSON)
+const formatEventMessage = (event: any): string => {
+  if (typeof event.message === 'string') {
+    return event.message;
+  }
+
+  if (event.message && typeof event.message === 'object') {
+    if (event.message.message) return event.message.message;
+    if (event.message.text) return event.message.text;
+    if (event.message.content) return event.message.content;
+    if (event.message.clarity !== undefined) {
+      return `Clarity: ${(event.message.clarity * 100).toFixed(0)}%`;
+    }
+    if (event.message.intent) return `Intent: ${event.message.intent}`;
+    if (event.message.action) return `Action: ${event.message.action}`;
+    if (event.message.thought) return event.message.thought;
+    if (event.message.decision) return event.message.decision;
+
+    const keys = Object.keys(event.message);
+    if (keys.length > 0) {
+      const firstKey = keys[0];
+      const value = event.message[firstKey];
+      if (typeof value === 'string') return value;
+      if (typeof value === 'number') return `${firstKey}: ${value}`;
+    }
+  }
+
+  return event.type || 'Event';
+};
+
+// Get status color based on agent state
+const getStatusColor = (status: any): string => {
+  const label = status?.label?.toLowerCase() || 'idle';
+  switch (label) {
+    case 'thinking': return colors.info;
+    case 'deciding': return colors.warning;
+    case 'executing': return colors.accent;
+    case 'completed': return colors.success;
+    case 'error': return colors.error;
+    default: return colors.textMuted;
+  }
+};
 
 interface FloatingGlassboxProps {
   onExpand?: () => void;
@@ -42,12 +87,69 @@ export const FloatingGlassbox: React.FC<FloatingGlassboxProps> = ({ onExpand }) 
   const glassbox = useStore((state) => state.glassbox);
   const connected = useStore((state) => state.connected);
 
+  // Animation refs
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const glowAnim = useRef(new Animated.Value(0)).current;
+  const expandAnim = useRef(new Animated.Value(0)).current;
+
+  // Get agents and events
+  const agents = glassbox?.agents || [];
+  const activeAgents = agents.filter(
+    (a: any) => a.status?.is_active || a.status?.label?.toLowerCase() !== 'idle'
+  );
+  const events = glassbox?.events?.slice(-6) || [];
+  const alignmentScore = glassbox?.alignment?.score || 1;
+
+  // Pulse animation when agents are active
+  useEffect(() => {
+    if (activeAgents.length > 0 && !isExpanded) {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulseAnim, {
+            toValue: 1.1,
+            duration: 800,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+          Animated.timing(pulseAnim, {
+            toValue: 1,
+            duration: 800,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+        ])
+      ).start();
+
+      // Glow animation
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(glowAnim, {
+            toValue: 1,
+            duration: 1000,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: false,
+          }),
+          Animated.timing(glowAnim, {
+            toValue: 0,
+            duration: 1000,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: false,
+          }),
+        ])
+      ).start();
+    } else {
+      pulseAnim.setValue(1);
+      glowAnim.setValue(0);
+    }
+  }, [activeAgents.length, isExpanded]);
+
   // Pan responder for dragging
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => !isExpanded,
       onMoveShouldSetPanResponder: () => !isExpanded,
       onPanResponderGrant: () => {
+        haptics.selection();
         position.x.setOffset((position.x as any)._value);
         position.y.setOffset((position.y as any)._value);
       },
@@ -64,15 +166,26 @@ export const FloatingGlassbox: React.FC<FloatingGlassboxProps> = ({ onExpand }) 
 
   const toggleExpand = () => {
     haptics.toggle();
+
     if (!isExpanded) {
-      // Expand to center
+      // Expand to center with spring animation
       Animated.parallel([
         Animated.spring(position.x, {
           toValue: (SCREEN_WIDTH - EXPANDED_WIDTH) / 2,
+          tension: 60,
+          friction: 10,
           useNativeDriver: false,
         }),
         Animated.spring(position.y, {
           toValue: (SCREEN_HEIGHT - EXPANDED_HEIGHT) / 2 - 50,
+          tension: 60,
+          friction: 10,
+          useNativeDriver: false,
+        }),
+        Animated.timing(expandAnim, {
+          toValue: 1,
+          duration: 300,
+          easing: Easing.out(Easing.cubic),
           useNativeDriver: false,
         }),
       ]).start();
@@ -81,10 +194,20 @@ export const FloatingGlassbox: React.FC<FloatingGlassboxProps> = ({ onExpand }) 
       Animated.parallel([
         Animated.spring(position.x, {
           toValue: SCREEN_WIDTH - MINIMIZED_SIZE - 16,
+          tension: 60,
+          friction: 10,
           useNativeDriver: false,
         }),
         Animated.spring(position.y, {
           toValue: SCREEN_HEIGHT - MINIMIZED_SIZE - 120,
+          tension: 60,
+          friction: 10,
+          useNativeDriver: false,
+        }),
+        Animated.timing(expandAnim, {
+          toValue: 0,
+          duration: 200,
+          easing: Easing.in(Easing.cubic),
           useNativeDriver: false,
         }),
       ]).start();
@@ -92,15 +215,10 @@ export const FloatingGlassbox: React.FC<FloatingGlassboxProps> = ({ onExpand }) 
     setIsExpanded(!isExpanded);
   };
 
-  // Get active agents
-  const agents = glassbox?.agents || [];
-  const activeAgents = agents.filter(
-    (a) => a.status?.is_active || a.status?.label !== 'Idle'
-  );
-  const events = glassbox?.events?.slice(-5) || [];
-
-  // Minimized view - just a floating button with status
+  // Minimized view - pulsing floating button
   if (!isExpanded) {
+    const glowColor = activeAgents.length > 0 ? colors.warning : colors.primary;
+
     return (
       <Animated.View
         style={[
@@ -109,7 +227,17 @@ export const FloatingGlassbox: React.FC<FloatingGlassboxProps> = ({ onExpand }) 
             transform: [
               { translateX: position.x },
               { translateY: position.y },
+              { scale: pulseAnim },
             ],
+            shadowColor: glowColor,
+            shadowOpacity: glowAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0.3, 0.8],
+            }),
+            shadowRadius: glowAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [8, 20],
+            }),
           },
         ]}
         {...panResponder.panHandlers}
@@ -117,13 +245,15 @@ export const FloatingGlassbox: React.FC<FloatingGlassboxProps> = ({ onExpand }) 
         <TouchableOpacity
           style={[
             styles.minimizedButton,
-            connected ? styles.connected : styles.disconnected,
+            { borderColor: connected ? colors.primary : colors.error },
           ]}
           onPress={toggleExpand}
           activeOpacity={0.8}
         >
           {/* Logo */}
-          <LogoIcon size={28} color={colors.textPrimary} />
+          <View style={styles.logoWrapper}>
+            <Text style={styles.logoText}>IB</Text>
+          </View>
 
           {/* Activity indicator */}
           {activeAgents.length > 0 && (
@@ -132,11 +262,14 @@ export const FloatingGlassbox: React.FC<FloatingGlassboxProps> = ({ onExpand }) 
             </View>
           )}
 
-          {/* Alignment ring */}
+          {/* Mini alignment ring */}
           <View
             style={[
               styles.alignmentRing,
-              { borderColor: glassbox?.alignment?.color || colors.aligned },
+              {
+                borderColor: alignmentScore >= 0.8 ? colors.success :
+                  alignmentScore >= 0.5 ? colors.warning : colors.error,
+              },
             ]}
           />
         </TouchableOpacity>
@@ -154,32 +287,36 @@ export const FloatingGlassbox: React.FC<FloatingGlassboxProps> = ({ onExpand }) 
             { translateX: position.x },
             { translateY: position.y },
           ],
+          opacity: expandAnim.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0.8, 1],
+          }),
         },
       ]}
     >
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <EyeIcon size={20} color={colors.textPrimary} />
+          <View style={styles.headerIcon}>
+            <EyeIcon size={18} color={colors.primary} />
+          </View>
           <Text style={styles.headerTitle}>Glassbox</Text>
         </View>
         <View style={styles.headerRight}>
-          <View
-            style={[
-              styles.alignmentBadge,
-              { backgroundColor: (glassbox?.alignment?.color || colors.aligned) + '30' },
-            ]}
-          >
-            <Text
-              style={[
-                styles.alignmentText,
-                { color: glassbox?.alignment?.color || colors.aligned },
-              ]}
-            >
-              {glassbox?.alignment?.percentage || '100%'}
-            </Text>
+          <View style={styles.alignmentContainer}>
+            <AlignmentRing
+              score={alignmentScore}
+              size={36}
+              strokeWidth={3}
+              showLabel={false}
+              showPercentage={true}
+            />
           </View>
-          <TouchableOpacity onPress={toggleExpand} style={styles.closeButton}>
+          <TouchableOpacity
+            onPress={toggleExpand}
+            style={styles.closeButton}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
             <Text style={styles.closeText}>×</Text>
           </TouchableOpacity>
         </View>
@@ -189,18 +326,37 @@ export const FloatingGlassbox: React.FC<FloatingGlassboxProps> = ({ onExpand }) 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         {/* Agents Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Agents</Text>
+          <Text style={styles.sectionTitle}>AGENTS</Text>
           {agents.length > 0 ? (
             <View style={styles.agentsGrid}>
-              {agents.map((agent) => (
+              {agents.map((agent: any) => (
                 <View key={agent.id} style={styles.agentItem}>
-                  <AgentAvatar
-                    agentId={agent.id}
-                    agentType={agent.type_label?.toLowerCase() as any || 'clarifier'}
-                    state={agent.status?.label?.toLowerCase() as any || 'idle'}
-                    size="small"
-                    showLabel={true}
-                  />
+                  <View style={styles.agentAvatarContainer}>
+                    <AgentAvatar
+                      agentId={agent.id}
+                      agentType={agent.type_label?.toLowerCase() as any || 'clarifier'}
+                      state={agent.status?.label?.toLowerCase() as any || 'idle'}
+                      size="small"
+                      showLabel={false}
+                    />
+                    <View
+                      style={[
+                        styles.agentStatusDot,
+                        { backgroundColor: getStatusColor(agent.status) },
+                      ]}
+                    />
+                  </View>
+                  <Text style={styles.agentName} numberOfLines={1}>
+                    {agent.name}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.agentStatus,
+                      { color: getStatusColor(agent.status) },
+                    ]}
+                  >
+                    {agent.status?.label || 'Idle'}
+                  </Text>
                   {agent.thought_bubble?.visible && (
                     <Text style={styles.miniThought} numberOfLines={1}>
                       {agent.thought_bubble.text}
@@ -210,15 +366,21 @@ export const FloatingGlassbox: React.FC<FloatingGlassboxProps> = ({ onExpand }) 
               ))}
             </View>
           ) : (
-            <Text style={styles.emptyText}>No active agents</Text>
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyIcon}>🤖</Text>
+              <Text style={styles.emptyText}>No agents active</Text>
+            </View>
           )}
         </View>
 
+        {/* Divider */}
+        <View style={styles.divider} />
+
         {/* Recent Events */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Recent Activity</Text>
+          <Text style={styles.sectionTitle}>RECENT ACTIVITY</Text>
           {events.length > 0 ? (
-            events.map((event, index) => (
+            events.map((event: any, index: number) => (
               <View key={event.id || index} style={styles.eventItem}>
                 <View
                   style={[
@@ -227,37 +389,54 @@ export const FloatingGlassbox: React.FC<FloatingGlassboxProps> = ({ onExpand }) 
                   ]}
                 />
                 <View style={styles.eventContent}>
-                  <Text style={styles.eventSource}>{event.source}</Text>
-                  <Text style={styles.eventMessage} numberOfLines={1}>
-                    {typeof event.message === 'string'
-                      ? event.message
-                      : JSON.stringify(event.message).slice(0, 50)}
+                  <View style={styles.eventHeader}>
+                    <Text style={[styles.eventSource, { color: event.style?.color || colors.info }]}>
+                      {event.source}
+                    </Text>
+                    <Text style={styles.eventTime}>{event.time_ago}</Text>
+                  </View>
+                  <Text style={styles.eventMessage} numberOfLines={2}>
+                    {formatEventMessage(event)}
                   </Text>
                 </View>
               </View>
             ))
           ) : (
-            <Text style={styles.emptyText}>No recent events</Text>
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyIcon}>📭</Text>
+              <Text style={styles.emptyText}>No recent events</Text>
+            </View>
           )}
         </View>
       </ScrollView>
 
       {/* Footer */}
       <View style={styles.footer}>
-        <View
-          style={[
-            styles.connectionDot,
-            { backgroundColor: connected ? colors.success : colors.error },
-          ]}
-        />
-        <Text style={styles.footerText}>
-          {connected ? 'Live' : 'Disconnected'}
-        </Text>
+        <View style={styles.footerLeft}>
+          <View
+            style={[
+              styles.connectionDot,
+              { backgroundColor: connected ? colors.success : colors.error },
+            ]}
+          />
+          <Text style={styles.footerText}>
+            {connected ? 'Live' : 'Disconnected'}
+          </Text>
+          {events.length > 0 && (
+            <Text style={styles.eventCount}>
+              • {glassbox?.meta?.total_events || events.length} events
+            </Text>
+          )}
+        </View>
         <TouchableOpacity
-          style={styles.expandButton}
-          onPress={onExpand}
+          style={styles.fullViewButton}
+          onPress={() => {
+            haptics.selection();
+            onExpand?.();
+          }}
         >
-          <Text style={styles.expandText}>Full View →</Text>
+          <Text style={styles.fullViewText}>Full View</Text>
+          <Text style={styles.fullViewArrow}>→</Text>
         </TouchableOpacity>
       </View>
     </Animated.View>
@@ -268,33 +447,44 @@ const styles = StyleSheet.create({
   minimized: {
     position: 'absolute',
     zIndex: 1000,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 15,
   },
   minimizedButton: {
     width: MINIMIZED_SIZE,
     height: MINIMIZED_SIZE,
     borderRadius: MINIMIZED_SIZE / 2,
-    backgroundColor: colors.backgroundOverlay,
+    backgroundColor: colors.backgroundCard,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
     ...shadows.lg,
   },
-  connected: {
-    borderColor: colors.primary,
+  logoWrapper: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.background,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  disconnected: {
-    borderColor: colors.error,
+  logoText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: colors.primary,
+    letterSpacing: 1,
   },
   activityBadge: {
     position: 'absolute',
     top: -4,
     right: -4,
     backgroundColor: colors.warning,
-    width: 20,
+    minWidth: 20,
     height: 20,
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingHorizontal: 4,
     borderWidth: 2,
     borderColor: colors.background,
   },
@@ -305,21 +495,22 @@ const styles = StyleSheet.create({
   },
   alignmentRing: {
     position: 'absolute',
-    width: MINIMIZED_SIZE + 8,
-    height: MINIMIZED_SIZE + 8,
-    borderRadius: (MINIMIZED_SIZE + 8) / 2,
+    width: MINIMIZED_SIZE + 10,
+    height: MINIMIZED_SIZE + 10,
+    borderRadius: (MINIMIZED_SIZE + 10) / 2,
     borderWidth: 2,
-    opacity: 0.5,
+    opacity: 0.6,
   },
   expanded: {
     position: 'absolute',
     width: EXPANDED_WIDTH,
     height: EXPANDED_HEIGHT,
-    backgroundColor: colors.backgroundOverlay,
-    borderRadius: radius.lg,
+    backgroundColor: colors.backgroundCard,
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border,
     zIndex: 1000,
+    overflow: 'hidden',
     ...shadows.lg,
   },
   header: {
@@ -329,43 +520,46 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+    backgroundColor: colors.background,
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+  },
+  headerIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.primary + '20',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: spacing.sm,
   },
   headerTitle: {
     color: colors.textPrimary,
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '600',
   },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
   },
-  alignmentBadge: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
-  },
-  alignmentText: {
-    fontSize: 12,
-    fontWeight: 'bold',
+  alignmentContainer: {
+    marginRight: spacing.xs,
   },
   closeButton: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     backgroundColor: colors.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
   closeText: {
     color: colors.textPrimary,
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 20,
+    fontWeight: '600',
     marginTop: -2,
   },
   content: {
@@ -373,14 +567,14 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   section: {
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   sectionTitle: {
-    color: colors.textSecondary,
-    fontSize: 11,
-    fontWeight: '600',
+    color: colors.textMuted,
+    fontSize: 10,
+    fontWeight: '700',
     textTransform: 'uppercase',
-    letterSpacing: 1,
+    letterSpacing: 1.5,
     marginBottom: spacing.sm,
   },
   agentsGrid: {
@@ -390,49 +584,109 @@ const styles = StyleSheet.create({
   },
   agentItem: {
     alignItems: 'center',
-    width: 60,
+    width: 70,
+  },
+  agentAvatarContainer: {
+    position: 'relative',
+    marginBottom: spacing.xs,
+  },
+  agentStatusDot: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderWidth: 2,
+    borderColor: colors.backgroundCard,
+  },
+  agentName: {
+    color: colors.textPrimary,
+    fontSize: 11,
+    fontWeight: '500',
+    textAlign: 'center',
+  },
+  agentStatus: {
+    fontSize: 9,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    marginTop: 1,
   },
   miniThought: {
     color: colors.textMuted,
     fontSize: 8,
     marginTop: 2,
     textAlign: 'center',
+    fontStyle: 'italic',
+  },
+  emptyState: {
+    alignItems: 'center',
+    padding: spacing.md,
+  },
+  emptyIcon: {
+    fontSize: 24,
+    marginBottom: spacing.xs,
+    opacity: 0.5,
   },
   emptyText: {
     color: colors.textMuted,
     fontSize: 12,
     textAlign: 'center',
-    padding: spacing.md,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: spacing.sm,
   },
   eventItem: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     paddingVertical: spacing.xs,
+    marginBottom: spacing.xs,
   },
   eventDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginTop: 4,
     marginRight: spacing.sm,
   },
   eventContent: {
     flex: 1,
   },
+  eventHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 1,
+  },
   eventSource: {
-    color: colors.primary,
     fontSize: 10,
-    fontWeight: '500',
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  eventTime: {
+    color: colors.textMuted,
+    fontSize: 9,
   },
   eventMessage: {
     color: colors.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 16,
   },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     padding: spacing.md,
     borderTopWidth: 1,
     borderTopColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  footerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   connectionDot: {
     width: 8,
@@ -443,16 +697,31 @@ const styles = StyleSheet.create({
   footerText: {
     color: colors.textMuted,
     fontSize: 11,
-    flex: 1,
+    fontWeight: '500',
   },
-  expandButton: {
+  eventCount: {
+    color: colors.textMuted,
+    fontSize: 11,
+    marginLeft: spacing.xs,
+  },
+  fullViewButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primary + '15',
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
   },
-  expandText: {
+  fullViewText: {
     color: colors.primary,
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: '600',
+    marginRight: spacing.xs,
+  },
+  fullViewArrow: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: '600',
   },
 });
 

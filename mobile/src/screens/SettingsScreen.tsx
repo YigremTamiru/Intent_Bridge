@@ -95,7 +95,7 @@ export function SettingsScreen() {
           style={styles.input}
           value={urlInput}
           onChangeText={setUrlInput}
-          placeholder="http://localhost:8000"
+          placeholder="http://localhost:8090"
           placeholderTextColor="#666"
           autoCapitalize="none"
           autoCorrect={false}

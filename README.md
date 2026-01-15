@@ -137,6 +137,37 @@ Nothing is hidden. The system exposes:
 
 ---
 
+## World-Class UX/UI
+
+The mobile app features a professional, Anthropic-deployment-quality interface:
+
+### Visual Design
+- **Glass-morphism aesthetic** with deep navy (#16213e) dark theme
+- **Animated breathing logo** with glow effects
+- **Spring physics animations** throughout
+- **Haptic feedback** on all interactions
+
+### Real-Time Agent Visibility (Like Claude Code)
+- **AgentCard component** - Shows each agent's status, thoughts, and decisions with typewriter animations
+- **Floating Glassbox** - Draggable overlay that pulses when agents are active
+- **EventStream** - Real-time feed of all nerve system activity with filtering
+
+### Key Components
+| Component | Purpose |
+|-----------|---------|
+| `AgentCard` | Displays agent with animated states, thought bubbles, confidence bars |
+| `IntentCard` | Shows intent with dual uncertainty bars (human/machine clarity) |
+| `EventStream` | Real-time event feed with filtering and importance indicators |
+| `AlignmentRing` | Animated circular visualization of alignment score |
+| `FloatingGlassbox` | Mini overlay that expands to show full system state |
+
+### Screens
+- **HomeScreen** - Glass input card, gradient CTA button, animated logo
+- **SessionScreen** - Active agents row, intent cards, validation UI
+- **GlassboxScreen** - Tabbed view (Agents/Graph/Events) with full transparency
+
+---
+
 ## Quick Start
 
 ### 30-Second Demo
@@ -212,19 +243,33 @@ pip install -r requirements.txt
 cp .env.example .env
 # Edit .env with your GROQ_API_KEY or OPENROUTER_API_KEY
 
-# Run server
-python -m uvicorn backend.server:app --port 8000
+# Run server (Terminal 1)
+cd /path/to/Intent_Bridge
+python -m uvicorn backend.server:app --host 0.0.0.0 --port 8090 --reload
 ```
 
 ### Mobile/Web App
 
 ```bash
+# Terminal 2
 cd mobile
 npm install
 npx expo start --web
 ```
 
 View in browser at `http://localhost:8081`
+
+### Running Both (Quick Start)
+
+**Terminal 1 - Backend:**
+```bash
+cd /path/to/Intent_Bridge && python -m uvicorn backend.server:app --host 0.0.0.0 --port 8090 --reload
+```
+
+**Terminal 2 - Frontend:**
+```bash
+cd /path/to/Intent_Bridge/mobile && npm install && npx expo start --web
+```
 
 ---
 
